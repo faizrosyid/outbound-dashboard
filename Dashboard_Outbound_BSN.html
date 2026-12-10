@@ -232,7 +232,7 @@ function anim(){const tk=++AT;if(matchMedia('(prefers-reduced-motion:reduce)').m
   const step=n=>{if(tk!==AT)return;const k=Math.max(0,Math.min((n-t0)/d,1));e.textContent=p1(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
 function load(f){
  $('err').textContent='';const rd=new FileReader();
- rd.onload=e=>{try{D=parse(XLSX.read(e.target.result,{type:'array'}));D.file=f.name;$('pd1').value=$('pd2').value='';setPer();migrate();render();document.body.classList.add('has');$('acts').style.display='flex';anim()}
+ rd.onload=e=>{try{D=parse(XLSX.read(e.target.result,{type:'array'}));D.file=f.name;$('pd1').value=$('pd2').value='';setPer();migrate();render();document.body.classList.add('has');$('acts').style.display='flex';anim();if(D.unk.n)unkPop(D.unk.n,D.unk.db,()=>{IO=true;render();$('ign').scrollIntoView({behavior:'smooth',block:'start'})})}
   catch(x){$('err').textContent='File tidak dikenali. Pastikan ini file Campaign Productivity Report dari sistem. (Kalau ini Agent Production Report, kembali ke menu utama dan pilih Agent Production Report.)'}};
  rd.readAsArrayBuffer(f)}
 fi.onchange=()=>{if(fi.files[0]&&MODE)(MODE==='a'?aLoad:load)(fi.files[0]);fi.value=''};
@@ -241,7 +241,8 @@ fi.onchange=()=>{if(fi.files[0]&&MODE)(MODE==='a'?aLoad:load)(fi.files[0]);fi.va
 addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f&&MODE)(MODE==='a'?aLoad:load)(f)});
 $('per').value=LS('bsn_per')||'';const sp=()=>{$('perp').textContent=$('per').value?'Periode: '+$('per').value:''};sp();$('per').oninput=()=>{LS('bsn_per',$('per').value);sp()};
 function render(){
- build();const t=D.tot;$('warn').style.display=D.warn.length?'block':'none';$('meta').textContent=`File: ${D.file} · Ditarik ${fp(D.pd)}`;
+ build();const t=D.tot;$('warn').style.display=D.warn.length?'block':'none';
+ {const cu=D.ign.filter(c=>!isTest(c.name));D.unk={n:cu.length,db:cu.reduce((s,c)=>s+c.total,0)}}$('meta').textContent=`File: ${D.file} · Ditarik ${fp(D.pd)}`;
  const vals={du:t.du_,conn:t.conn,cont:t.cont_,int:t.int_,brr:t.brr};D.vals=vals;
  $('kpis').innerHTML=KP.map(([k,l,f])=>{const s=st(vals[k],TG[k]);return`<div class="card k ${s}">${ico(KI[k])}<div class="l">${l}</div><div class="f">${f}</div><div class="v" data-v="${vals[k]}">${p1(vals[k])}</div><div class="bar"><i style="width:${Math.min(100,vals[k]/TG[k]*100)}%"></i></div><div class="t">Target ≥${TG[k]}%</div><div style="margin-top:8px"><span class="tag">${lbl[s]}</span></div></div>`}).join('');
  const fs=[['Database eligible',t.total,null],['Utilized',t.du,['database',t.total]],['Connected (dialed)',t.dialed,['utilized',t.du]],['Contacted',t.cont,['utilized',t.du]],['Interested',t.int,['contacted',t.cont]],['CH Agreed',t.deal,['contacted',t.cont]]];
@@ -273,8 +274,12 @@ function chart(){const k=$('metric').value;$('mlab').textContent=' · berdasarka
  $('chart').innerHTML=a.map(c=>`<div class="hb"><div class="n" title="${esc(c.name)}"><i class="dot" style="background:${GR[c.g][1]}"></i><span>${esc(c.name)}</span></div><div class="b"><i style="width:${c[k]/mx*100}%"></i></div><div class="x">${isN?n0(c[k]):p1(c[k])}</div><div class="sx">${!isN&&c.cont<30?SM:''}</div></div>`).join('')+(isN?'':`<div class="foot">“Sampel kecil” = contacted kurang dari 30.</div>`)}
 const wr=h=>h.replace(/<td([^>]*)>([\s\S]*?)<\/td>/g,'<td$1><div class="w"><div class="wi">$2</div></div></td>');
 function setG(i,o){o?OPEN.add(i):OPEN.delete(i);document.querySelectorAll(`#gtbl tr[data-g="${i}"]`).forEach(r=>{if(r.classList.contains('dt'))r.classList.toggle('o',o);else r.querySelector('.ch').classList.toggle('o',o)});$('tg').textContent=OPEN.size>=D.groups.length?'Tutup semua':'Buka semua'}
-function toast(msg,undo){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}
- t.innerHTML='<span></span><button>Urungkan</button>';t.firstChild.textContent=msg;t.lastChild.onclick=()=>{t.classList.remove('on');undo()};t.classList.add('on');clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('on'),6000)}
+function toast(msg,fn,label,ms){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t)}
+ const hide=()=>t.classList.remove('on'),arm=d=>{clearTimeout(TT);TT=setTimeout(hide,d)};
+ t.innerHTML='<span></span><button></button>';t.firstChild.textContent=msg;t.lastChild.textContent=label||'Urungkan';t.lastChild.onclick=()=>{hide();clearTimeout(TT);if(fn)fn()};
+ t.onmouseenter=()=>clearTimeout(TT);t.onmouseleave=()=>arm(2500);t.classList.add('on');arm(ms||6000)}
+addEventListener('keydown',e=>{if(e.key==='Escape'){const t=$('toast');if(t)t.classList.remove('on')}});
+function unkPop(n,db,go){toast(`${n} campaign belum dikelompokkan · belum ikut dihitung (${n0(db)} database)`,go,'Atur sekarang',9000)}
 function wireX(){document.querySelectorAll('.xk').forEach(b=>b.onclick=()=>{const k=b.dataset.k,nm=b.dataset.n,x=LS('bsn_excl')||{};x[k]=1;LS('bsn_excl',x);render();
   toast(nm+' dikeluarkan dari report',()=>{const y=LS('bsn_excl')||{};delete y[k];LS('bsn_excl',y);render()})})}
 function wire(){document.querySelectorAll('#gtbl tr.gr').forEach(r=>r.onclick=()=>setG(+r.dataset.g,!OPEN.has(+r.dataset.g)));
@@ -328,10 +333,12 @@ function xl(){
 
 /* ===== Agent Production Report ===== */
 let MODE=null,AD=null;const AO1=new Set(),AO2=new Set();let ACO=null;
-const AGR=GR;/* program & daftar campaign sama persis dengan Campaign Productivity */
+const AGR=GR;
+const isTest=n=>/^(call[\s_-]*test|campaigndev|test([\s_\-\d]|$)|upload.*tes)/i.test(key(n));/* campaign tes: diabaikan tanpa peringatan */
+const ulist=(l,f)=>{const nm=l.slice(0,5).map(c=>esc(c.name)).join(', ');return nm+(l.length>5?' dan '+(l.length-5)+' lainnya':'')};/* program & daftar campaign sama persis dengan Campaign Productivity */
 /* Daftar campaign yang dipakai sama untuk Agent Production dan Campaign Productivity: hanya nama persis di KNOWN. */
 const grpOfX=grpOf;
-const aAuto=n=>{const g=grpOfX(n);return g==null?-1:g};
+const aAuto=n=>{const g=grpOfX(n);return g!=null?g:(isTest(n)?-1:null)};
 const abk=n=>baseName(key(n));
 /* Definisi Interest untuk skema status baru (Follow Up 501/502 + Deal 601). Ubah ke ['501','502'] bila 501 Thinking juga dihitung Interest. */
 const AINT_B=['502'];
@@ -406,8 +413,8 @@ function aRender(){
  aBuild();const t=AD.tot,L=Object.values(AD.cm);
  $('meta').textContent=`File: ${AD.file} · Ditarik ${fp(AD.pd)}`;
  $('awarn').style.display=AD.warn.length?'block':'none';$('awarn').innerHTML='<b>Periksa file ini dulu.</b> '+AD.warn.map(esc).join(' ');
- const unk=L.filter(c=>c.g==null);$('aunk').style.display=unk.length?'block':'none';
- $('aunk').innerHTML=`<b>${unk.length} campaign belum masuk kelompok mana pun</b> dan belum dihitung: ${unk.slice(0,6).map(c=>esc(c.name)).join(', ')}${unk.length>6?' …':''}. Pilih kelompoknya di bagian “Atur campaign” paling bawah.`;
+ const unk=L.filter(c=>c.g==null);$('aunk').style.display='none';
+ AD.unk={n:unk.length,db:unk.reduce((s,c)=>s+(AD.ct&&AD.ct[c.name]?AD.ct[c.name].total:AD.rows.filter(r=>r.camp===c.name).reduce((a,r)=>a+r.total,0)),0)};
  const tl=[['Utilized',n0(t.du),'Utilized ÷ database',p1(div(t.du,t.total))],['Connected',n0(t.conn),'Connected ÷ utilized',p1(t.rc)],['Contacted',n0(t.cont),'Contacted ÷ utilized',p1(t.rk)],['Interest',n0(t.int),'Interest ÷ contacted',p1(t.ri)],['CH Agreed',n0(t.br),'CH Agreed ÷ contacted (BRR)',p1(t.rb)],['Attempt Ratio',r2(t.ar),'Attempted ÷ utilized',n0(t.att)+' attempt']];
  $('akpis').innerHTML=tl.map(([l,v,f,s])=>`<div class="card k">${ico(AI[l])}<div class="l">${l}</div><div class="f">${f}</div><div class="v">${v}</div><div class="t">${s}</div></div>`).join('');
  const rk=(c,nm)=>`<tr><td>${nm}</td>${acl(c)}</tr>`;
@@ -440,7 +447,7 @@ function aCfg(){
 $('aprog').addEventListener('click',e=>{if(!e.target.closest('.alk'))return;e.preventDefault();ACO=true;aCfg();$('acfg').scrollIntoView({behavior:'smooth',block:'start'})});
 function aLoad(f){
  $('err').textContent='';const rd=new FileReader();
- rd.onload=e=>{try{AD=aParse(XLSX.read(e.target.result,{type:'array'}));AD.file=f.name;ACO=null;AO1.clear();AO2.clear();$('pd1').value=$('pd2').value='';setPer();aRender();document.body.classList.add('has');$('acts').style.display='flex';anim()}
+ rd.onload=e=>{try{AD=aParse(XLSX.read(e.target.result,{type:'array'}));AD.file=f.name;ACO=null;AO1.clear();AO2.clear();$('pd1').value=$('pd2').value='';setPer();aRender();document.body.classList.add('has');$('acts').style.display='flex';anim();if(AD.unk.n)unkPop(AD.unk.n,AD.unk.db,()=>{ACO=true;aCfg();$('acfg').scrollIntoView({behavior:'smooth',block:'start'})})}
   catch(x){$('err').textContent=x&&x.ok?x.message:'File tidak dikenali. Pastikan ini file Agent Production Report dari sistem.'}};
  rd.readAsArrayBuffer(f)}
 const MODES={a:{t:'Outbound Agent Production',m:'Upload Agent Production Report untuk memulai',p:'atau klik untuk memilih Agent Production Report (.xls / .xlsx)'},c:{t:'Outbound Campaign Productivity',m:'Upload Campaign Productivity Report untuk memulai',p:'atau klik untuk memilih Campaign Productivity Report (.xls / .xlsx)'}};
