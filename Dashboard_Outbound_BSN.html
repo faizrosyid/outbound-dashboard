@@ -330,6 +330,9 @@ const AK=['total','du','att','conn','cont','int','br'];
 const r2=v=>v.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
 function aCalc(o){o.rc=div(o.conn,o.du);o.rk=div(o.cont,o.du);o.ri=div(o.int,o.cont);o.rb=div(o.br,o.cont);o.ar=o.du>0?o.att/o.du:0;return o}
 const aAgg=l=>aCalc(l.reduce((a,r)=>{AK.forEach(k=>a[k]+=r[k]);return a},{total:0,du:0,att:0,conn:0,cont:0,int:0,br:0}));
+/* total tingkat campaign/program: angka metrik diambil dari baris "Total <campaign>" di file (sama dengan Grand Total file); Database juga mengikuti baris Total file; per agent tetap data yang dipegang agent */
+const aAggF=l=>{const b=aAgg(l),cs=[...new Set(l.map(r=>r.camp))];if(!AD||!AD.ct||!cs.length||cs.some(c=>!AD.ct[c]))return b;const a={total:0,du:0,att:0,conn:0,cont:0,int:0,br:0};cs.forEach(c=>['total','du','att','conn','cont','int','br'].forEach(k=>a[k]+=AD.ct[c][k]));return aCalc(a)};
+const aDiff=()=>{const b=aAgg(AD.rows),t=aAggF(AD.rows);return AK.some(k=>b[k]!==t[k])};
 const aGrp=(l,f)=>{const m=new Map();l.forEach(r=>{const k=f(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return[...m]};
 const aNC=l=>new Set(l.map(r=>r.camp)).size;
 const aErr=m=>{const e=new Error(m);e.ok=1;return e};
@@ -351,12 +354,12 @@ function aParse(wb){
  const brC=(A?K.filter(k=>k[0]=='7'):(codes['601']!=null?['601']:[])).map(k=>codes[k]);
  if(!brC.length||!intC.length)throw aErr('Kolom status untuk Interest / CH Agreed (kode '+(A?'6xx dan 7xx':'502 dan 601')+') tidak ditemukan di header.');
  const s2=K.filter(k=>k[0]=='2').map(k=>codes[k]),s3=K.filter(k=>k[0]>='3'&&k[0]<=(A?'7':'6')).map(k=>codes[k]);
- const rows=[];let cur=null,bad=0;
+ const rows=[],ct={};let cur=null,bad=0;
  for(let i=h+4;i<R.length;i++){const r=R[i],lab=r[0]==null?'':String(r[0]).trim();if(!lab)continue;
   if(lab==='Grand Total')break;
   if(typeof r[tot]==='number'){
    const sm=cs=>cs.reduce((a,c)=>a+num(r[c]),0);
-   if(/^total /i.test(lab)){if(cur&&lab.toLowerCase().replace(/\s+/g,' ')==('total '+cur).toLowerCase().replace(/\s+/g,' ')){cur=null}continue}
+   if(/^total /i.test(lab)){if(cur&&lab.toLowerCase().replace(/\s+/g,' ')==('total '+cur).toLowerCase().replace(/\s+/g,' ')){ct[cur]={total:num(r[tot]),du:num(r[du]),att:num(r[att]),conn:num(r[conn]),cont:num(r[cont]),int:sm(intC),br:sm(brC)};cur=null}continue}
    const o={camp:cur||'(tanpa campaign)',agent:lab,total:num(r[tot]),du:num(r[du]),att:num(r[att]),conn:num(r[conn]),cont:num(r[cont]),int:sm(intC),br:sm(brC)};
    if(Math.abs(o.cont-sm(s3))>.5||Math.abs(o.conn-(o.cont+sm(s2)))>.5)bad++;
    rows.push(o)
@@ -366,16 +369,16 @@ function aParse(wb){
  if(bad)warn.push(bad+' baris agent: jumlah kode status (2xx–'+(A?'7':'6')+'xx) tidak sama dengan kolom Connected / Contacted. Kemungkinan susunan kode status di file berubah.');
  if(cur!=null)warn.push('Struktur campaign tidak terbaca utuh (campaign "'+cur+'" tidak ditutup baris Total). Periksa file.');
  let pd='';R.slice(0,6).forEach(r=>r.forEach((c,j)=>{if(/print date/i.test(String(c)))pd=r.slice(j+1).find(x=>x!=null&&x!=='')||''}));
- return{rows,names:[...new Set(rows.map(r=>r.camp))],scheme:A?'A':'B',pd,warn}}
+ return{rows,ct,names:[...new Set(rows.map(r=>r.camp))],scheme:A?'A':'B',pd,warn}}
 
 function aMig(){if(LS('bsn_a_ver')===2)return;const m=LS('bsn_a_ov')||{},mp={5:7,6:5,7:6};Object.keys(m).forEach(k=>{if(m[k]===8)delete m[k];else if(mp[m[k]]!=null)m[k]=mp[m[k]]});LS('bsn_a_ov',m);LS('bsn_a_ver',2)}
 function aBuild(){
  aMig();const ov=LS('bsn_a_ov')||{};AD.cm={};
  AD.names.forEach(n=>{const a=aAuto(n),o=ov[abk(n)],has=o!=null;AD.cm[n]={name:n,auto:a,g:has?o:a,ov:has}});
  AD.used=AD.rows.filter(r=>{const g=AD.cm[r.camp].g;return g!=null&&g>=0});
- {const us=new Set(AD.used),o=AD.rows.filter(r=>!us.has(r));AD.sub=aAgg(AD.used);AD.rest={...aAgg(o),nc:aNC(o),n:o.length};AD.tot=aAgg(AD.rows)}
+ {const us=new Set(AD.used),o=AD.rows.filter(r=>!us.has(r));AD.sub=aAggF(AD.used);AD.rest={...aAggF(o),nc:aNC(o),n:o.length};AD.tot=aAggF(AD.rows)}
  AD.cats=AGR.map((g,i)=>{const l=AD.used.filter(r=>AD.cm[r.camp].g===i);if(!l.length)return null;
-  return{...aAgg(l),name:g[0],col:g[1],i,nc:aNC(l),camps:[...new Set(l.map(r=>r.camp))],ag:aGrp(l,r=>r.agent).map(([n,rs])=>({name:n,...aAgg(rs),nc:aNC(rs)})).sort((a,b)=>b.br-a.br||b.cont-a.cont)}}).filter(Boolean);
+  return{...aAggF(l),name:g[0],col:g[1],i,nc:aNC(l),camps:[...new Set(l.map(r=>r.camp))],ag:aGrp(l,r=>r.agent).map(([n,rs])=>({name:n,...aAgg(rs),nc:aNC(rs)})).sort((a,b)=>b.br-a.br||b.cont-a.cont)}}).filter(Boolean);
  AD.agents=aGrp(AD.used,r=>r.agent).map(([n,rs])=>({name:n,...aAgg(rs),nc:aNC(rs),cats:AGR.map((g,gi)=>{const l=rs.filter(r=>AD.cm[r.camp].g===gi);return l.length?{...aAgg(l),name:g[0],col:g[1],nc:aNC(l)}:null}).filter(Boolean)})).sort((a,b)=>b.br-a.br||b.cont-a.cont).map((a,i)=>({...a,i}))}
 
 const AHD=['Database','Utilized','Connected','Attempted','Contacted','Interest','CH Agreed','Connected Rate','Contacted Rate','Business Result Rate','Attempt Ratio'].map(x=>`<th>${x}</th>`).join('');
@@ -405,7 +408,7 @@ function aRender(){
  $('aprog').innerHTML=AD.cats.filter(g=>APF<0||g.i===APF).map(g=>`<div class="row"><h3><i class="dot" style="background:${g.col}"></i>${esc(g.name)}</h3></div><div class="foot" style="margin:-6px 0 8px">${g.nc} campaign: ${g.camps.map(esc).join(' · ')} · <a href="#acfg" class="alk noprint">Atur / keluarkan campaign</a></div><div class="tw"><table class="at"><thead><tr><th>Agent</th><th>Jml Campaign</th>${AHD}</tr></thead><tbody>${g.ag.map(c=>`<tr><td>${esc(c.name)}${c.cont<30?ASM:''}</td><td>${c.nc}</td>${acl(c)}</tr>`).join('')}</tbody><tfoot><tr><td>TOTAL</td><td>${g.nc}</td>${acl(g)}</tr></tfoot></table></div>`).join('');
  $('aatbl').innerHTML=`<thead><tr><th>Agent</th><th>Jml Campaign</th>${AHD}</tr></thead><tbody>${AD.agents.map(a=>{const o=AO2.has(a.i);return`<tr class="gr" data-g="${a.i}"><td><span class="ch${o?' o':''}">▸</span><b>${esc(a.name)}</b>${a.cont<30?ASM:''}</td><td>${a.nc}</td>${acl(a)}</tr>`+a.cats.map(c=>`<tr class="dt${o?' o':''}" data-g="${a.i}">${wr(`<td><span class="cn"><i class="dot" style="background:${c.col}"></i>${esc(c.name)}${c.cont<30?ASM:''}</span></td><td>${c.nc}</td>${acl(c)}`)}</tr>`).join('')}).join('')}</tbody><tfoot><tr><td>Subtotal campaign yang dipakai</td><td>${aNC(AD.used)}</td>${acl(AD.sub)}</tr>${AD.rest.n?`<tr><td>Campaign di luar daftar (tidak dipakai)</td><td>${AD.rest.nc}</td>${acl(AD.rest)}</tr>`:''}<tr><td>TOTAL semua campaign di file</td><td>${aNC(AD.rows)}</td>${acl(t)}</tr></tfoot>`;
  aPerCells();
- $('afoot').innerHTML=`${esc(aDef())} “Sampel kecil” = contacted kurang dari 30.`;
+ $('afoot').innerHTML=`${esc(aDef())} “Sampel kecil” = contacted kurang dari 30.${aDiff()?' Total program mengikuti baris Total di file, sehingga bisa berbeda dari jumlah per agent: data yang di-reassign terhitung di tiap agent, dan Database memuat data yang belum dipegang agent.':''}`;
  $('ametric').innerHTML=[['br','CH Agreed (jumlah)'],['rb','Business Result Rate'],['rk','Contacted Rate'],['ri','Interest Rate'],['rc','Connected Rate'],['ar','Attempt Ratio']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
  $('ametric').onchange=aChart;aChart();aCfg();
  document.querySelectorAll('#aatbl tr.gr').forEach(r=>r.onclick=()=>{aTog('aatbl',AO2,+r.dataset.g,!AO2.has(+r.dataset.g));aTgl()});
