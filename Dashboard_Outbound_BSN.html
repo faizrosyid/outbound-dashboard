@@ -101,6 +101,17 @@ body.home.drag::after{display:none}
 @media print{.ap{display:block!important}.atabs{display:none}}
 .at{table-layout:fixed;min-width:1000px!important}.at th:first-child{width:210px}.at th:nth-child(2){width:72px}.at td:first-child{overflow:visible}
 
+
+/* ===== v11: ikon KPI + sentuhan visual ===== */
+.k{position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--g5)}
+.k:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(11,61,44,.10)}
+.k .l{padding-right:32px}
+.k .ic{position:absolute;top:9px;right:9px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--g1);color:var(--g7)}
+.k .ic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h3.pt::before,#app h3::before{content:"";display:inline-block;width:4px;height:.95em;background:var(--g5);border-radius:3px;margin-right:8px;vertical-align:-2px}
+@media print{.k:hover{transform:none;box-shadow:none}}
+
 /* ===== v10: tabel agent geser horizontal + detail hover/fokus ===== */
 #aapp .tw{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--g5) var(--g1);-webkit-overflow-scrolling:touch}
 #aapp .tw::-webkit-scrollbar{height:11px}
@@ -176,14 +187,15 @@ var XLSX={};function make_xlsx_lib(a){a.version="0.18.5",a.style_version="1.2.0"
 <script>
 const $=id=>document.getElementById(id),fi=$('fi');
 const TG={du:99,conn:75,cont:65,int:40,brr:20};
+const IC={db:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',call:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',user:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',up:'<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',ok:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',rep:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'},ico=n=>`<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg></span>`,KI={du:'db',conn:'call',cont:'user',int:'up',brr:'ok'},AI={'Utilized':'db','Connected':'call','Contacted':'user','Interest':'up','CH Agreed':'ok','Attempt Ratio':'rep'};
 const KP=[['du','Database Utilization','Utilized ÷ database eligible'],['conn','Connected Rate','Connected ÷ utilized'],['cont','Contacted Rate','Contacted ÷ utilized'],['int','Interest Rate','Interested ÷ contacted'],['brr','Business Result Rate','CH Agreed ÷ contacted']];
 const GR=[['Aktivasi Bale Syariah','#E9B824'],['Dropfund','#3FAE6A'],['Cicil Emas','#3E8EDE'],['Refinancing (MRF)','#E8743B'],['Deposito (RFD)','#9A6AD0'],['Complaint to Sell','#64748B'],['Cross Selling','#D4538A'],['ETBone','#8B6F55']];
 const tc=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>150?'#14301f':'#fff'};
 const MON='januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|january|february|march|may|june|july|august|october|december|jan|feb|mar|apr|jun|jul|agu|ags|aug|sep|okt|oct|nov|des|dec';
 const KNOWN={'Aktivasi Bale_NTB ALL':0,'aktivasi bale':0,'BSN_BALESYARIAH_BALIKPAPAN':0,'butuh_bantu_aktivasibales_ecb_kemenag':0,'BSN_DROPFUND':1,'BSN_GEMAS_HARMONI':2,'CILEMBANDUNG':2,'cilem_fasttrackbooking_berminat':2,'cilem_fasttrackbooking_part3':2,'BSN_MRF_REFINANCING':3,'BSN_RFD_DEPOSITO':4,'complaint_to_sell':5,'CROSS_SELLING':6,'cross_selling':6,'data_all_etbone_belum_call':7,'ETBone_Delivered':7};
-const KLC={};Object.keys(KNOWN).forEach(k=>{KLC[k.toLowerCase()]=KNOWN[k]});
 const baseName=n=>String(n).trim().replace(new RegExp('[ _-]*(?<![A-Za-z0-9])\\d{1,2}[ _-]*(?:'+MON+')(?:[ _-]*\\d{4})?(?![A-Za-z])','i'),'').replace(new RegExp('[ _-]*(?:'+MON+')[ _-]*\\d{4}','i'),'').replace(/[ _-]*(?<![A-Za-z0-9])\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4}/,'').replace(/[ _-]*(?<![A-Za-z0-9])\d{8}$/,'').replace(/[ _]+\d+$/,'').replace(/[ _-]+$/,'').trim();
-const grpOf=n=>{const b=baseName(n);if(Object.prototype.hasOwnProperty.call(KNOWN,b))return KNOWN[b];const l=b.toLowerCase();return Object.prototype.hasOwnProperty.call(KLC,l)?KLC[l]:null};
+/* Pencocokan PERSIS (huruf besar/kecil berpengaruh): hanya nama di KNOWN, setelah tanggal/angka di ujung nama dibuang. Tidak ada kata kunci. */
+const grpOf=n=>{const b=baseName(n);return Object.prototype.hasOwnProperty.call(KNOWN,b)?KNOWN[b]:null};
 const SM='<span class="sm" title="Contacted kurang dari 30, sehingga persentasenya kurang representatif">sampel kecil</span>';
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 let EXO=false,XO=false,IO=false,TT=0;
@@ -231,7 +243,7 @@ $('per').value=LS('bsn_per')||'';const sp=()=>{$('perp').textContent=$('per').va
 function render(){
  build();const t=D.tot;$('warn').style.display=D.warn.length?'block':'none';$('meta').textContent=`File: ${D.file} · Ditarik ${fp(D.pd)}`;
  const vals={du:t.du_,conn:t.conn,cont:t.cont_,int:t.int_,brr:t.brr};D.vals=vals;
- $('kpis').innerHTML=KP.map(([k,l,f])=>{const s=st(vals[k],TG[k]);return`<div class="card k ${s}"><div class="l">${l}</div><div class="f">${f}</div><div class="v" data-v="${vals[k]}">${p1(vals[k])}</div><div class="bar"><i style="width:${Math.min(100,vals[k]/TG[k]*100)}%"></i></div><div class="t">Target ≥${TG[k]}%</div><div style="margin-top:8px"><span class="tag">${lbl[s]}</span></div></div>`}).join('');
+ $('kpis').innerHTML=KP.map(([k,l,f])=>{const s=st(vals[k],TG[k]);return`<div class="card k ${s}">${ico(KI[k])}<div class="l">${l}</div><div class="f">${f}</div><div class="v" data-v="${vals[k]}">${p1(vals[k])}</div><div class="bar"><i style="width:${Math.min(100,vals[k]/TG[k]*100)}%"></i></div><div class="t">Target ≥${TG[k]}%</div><div style="margin-top:8px"><span class="tag">${lbl[s]}</span></div></div>`}).join('');
  const fs=[['Database eligible',t.total,null],['Utilized',t.du,['database',t.total]],['Connected (dialed)',t.dialed,['utilized',t.du]],['Contacted',t.cont,['utilized',t.du]],['Interested',t.int,['contacted',t.cont]],['CH Agreed',t.deal,['contacted',t.cont]]];
  $('funnel').innerHTML=fs.map(([n,v,d])=>`<div class="fn"><div class="n">${n}</div><div class="b"><i style="width:${Math.max(v/t.total*100,9)}%">${n0(v)}</i></div><div class="p">${d?p1(div(v,d[1]))+' dari '+d[0]:''}</div></div>`).join('');
  const gap=KP.map(([k,l])=>[l,vals[k]/TG[k],vals[k],TG[k]]).sort((a,b)=>a[1]-b[1]),ok=KP.filter(([k])=>vals[k]>=TG[k]).length;
@@ -317,13 +329,10 @@ function xl(){
 /* ===== Agent Production Report ===== */
 let MODE=null,AD=null;const AO1=new Set(),AO2=new Set();let ACO=null;
 const AGR=GR;/* program & daftar campaign sama persis dengan Campaign Productivity */
-/* Dipakai = 16 campaign di daftar (grpOf) + varian namanya yang jelas satu keluarga program (mis. BALESYARIAH_ETB_711_1 -> Bale Syariah).
-   Uji coba (test) dan Inbound tetap diabaikan. Urutan aturan penting. */
-const AFAM=[[/(^|[^a-z])test|^campaigndev|upload1tes/i,-1],[/inbound/i,-1],[/cross|edeposito berminat/i,6],[/etbone|etb one/i,7],[/dropfund|drop fund/i,1],[/gemas|cilem|cicil/i,2],[/mrf|refinancing/i,3],[/rfd|deposito/i,4],[/complaint/i,5],[/bale|aktivasi/i,0]];
-/* Pengenalan nama campaign dipakai bersama oleh Agent Production dan Campaign Productivity: 16 nama persis + varian satu keluarga. */
-const grpOfX=n=>{const g=grpOf(n);if(g!=null)return g;for(const[x,k]of AFAM)if(x.test(n))return k>=0?k:null;return null};
+/* Daftar campaign yang dipakai sama untuk Agent Production dan Campaign Productivity: hanya nama persis di KNOWN. */
+const grpOfX=grpOf;
 const aAuto=n=>{const g=grpOfX(n);return g==null?-1:g};
-const abk=n=>baseName(key(n)).toLowerCase();
+const abk=n=>baseName(key(n));
 /* Definisi Interest untuk skema status baru (Follow Up 501/502 + Deal 601). Ubah ke ['501','502'] bila 501 Thinking juga dihitung Interest. */
 const AINT_B=['502'];
 const AK=['total','du','att','conn','cont','int','br'];
@@ -400,7 +409,7 @@ function aRender(){
  const unk=L.filter(c=>c.g==null);$('aunk').style.display=unk.length?'block':'none';
  $('aunk').innerHTML=`<b>${unk.length} campaign belum masuk kelompok mana pun</b> dan belum dihitung: ${unk.slice(0,6).map(c=>esc(c.name)).join(', ')}${unk.length>6?' …':''}. Pilih kelompoknya di bagian “Atur campaign” paling bawah.`;
  const tl=[['Utilized',n0(t.du),'Utilized ÷ database',p1(div(t.du,t.total))],['Connected',n0(t.conn),'Connected ÷ utilized',p1(t.rc)],['Contacted',n0(t.cont),'Contacted ÷ utilized',p1(t.rk)],['Interest',n0(t.int),'Interest ÷ contacted',p1(t.ri)],['CH Agreed',n0(t.br),'CH Agreed ÷ contacted (BRR)',p1(t.rb)],['Attempt Ratio',r2(t.ar),'Attempted ÷ utilized',n0(t.att)+' attempt']];
- $('akpis').innerHTML=tl.map(([l,v,f,s])=>`<div class="card k"><div class="l">${l}</div><div class="f">${f}</div><div class="v">${v}</div><div class="t">${s}</div></div>`).join('');
+ $('akpis').innerHTML=tl.map(([l,v,f,s])=>`<div class="card k">${ico(AI[l])}<div class="l">${l}</div><div class="f">${f}</div><div class="v">${v}</div><div class="t">${s}</div></div>`).join('');
  const rk=(c,nm)=>`<tr><td>${nm}</td>${acl(c)}</tr>`;
  $('arekap').innerHTML=`<thead><tr><th>Program</th>${AHD}</tr></thead><tbody>${AD.cats.map(g=>rk(g,`<i class="dot" style="background:${g.col}"></i>${esc(g.name)}${g.cont<30?ASM:''}`)).join('')}</tbody><tfoot>${rk(AD.sub,'Subtotal campaign yang dipakai')}${AD.rest.n?rk(AD.rest,'Campaign di luar daftar (tidak dipakai)'):''}${rk(t,'TOTAL semua campaign di file')}</tfoot>`;
  $('apf').innerHTML=[['Semua',-1],...AD.cats.map(g=>[g.name,g.i])].map(([n,i])=>`<button type="button" class="chip${APF===i?' on':''}" data-p="${i}">${esc(n)}</button>`).join('');
